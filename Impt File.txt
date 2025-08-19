@@ -1,0 +1,7 @@
+
+
+dotnet ef dbcontext scaffold "Data Source=AJITDUBEY\SQLEXPRESS;Initial Catalog=ChefLogic;TrustServerCertificate=True;Persist Security Info=True;Integrated Security=True" Microsoft.EntityFrameworkCore.SqlServer -o Data/Model --project ChefLogic.csproj --force
+
+dotnet ef dbcontext scaffold "Data Source=AJITDUBEY\\SQLEXPRESS;Initial Catalog=ChefLogic;Persist Security Info=False;MultipleActiveResultSets=True;Encrypt=True;TrustServerCertificate=true" Microsoft.EntityFrameworkCore.SqlServer -o Data/Model --project ChefLogic.csproj --force
+
+dotnet ef dbcontext scaffold "Data Source=cheflogic.projobinfosol.in.net;Initial Catalog=sarsvate_ChefLogic;User ID=sarsvate_ChefLogic;Password=Jhu^~cDobjY3p87s;Persist Security Info=False;MultipleActiveResultSets=True;Encrypt=True;TrustServerCertificate=true" Microsoft.EntityFrameworkCore.SqlServer -o Data/Model --project ChefLogic.csproj --force
