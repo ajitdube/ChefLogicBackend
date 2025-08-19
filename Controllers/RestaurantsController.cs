@@ -10,13 +10,14 @@ namespace ChefLogic.Controllers
     [Route("api/[controller]")]
     [ApiController]
    
-    public class RestaurantsController : ControllerBase
+    public class RestaurantsController : BaseController
     {
         private readonly IRestaurantManager _restaurantManager;
-
-        public RestaurantsController(IRestaurantManager restaurantManager)
+        private readonly IBaseModel baseModel;
+        public RestaurantsController(IRestaurantManager restaurantManager, IBaseModel baseModel)
         {
             _restaurantManager = restaurantManager;
+            this.baseModel = baseModel;
         }
 
         [HttpPost("create")]

@@ -57,6 +57,8 @@ namespace ChefLogic
             services.AddScoped<ICurrencyManager, CurrencyManager>();
             services.AddScoped<IItemModifierManager, ItemModifierManager>();
             services.AddScoped<IRestaurantManager, RestaurantManager>();
+            services.AddScoped<IChargeManager, ChargeManager>();
+            services.AddScoped<ICustomerManager, CustomerManager>();
             
             services.AddSingleton<IHttpContextAccessor, HttpContextAccessor>();
             services.AddSingleton<IHttpLogResponseModel, HttpLogResponseModel>();
