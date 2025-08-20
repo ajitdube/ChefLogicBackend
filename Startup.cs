@@ -1,5 +1,6 @@
 ﻿using ChefLogic.Data.DataManager;
 using ChefLogic.Data.DataManager.Admin.Login;
+using ChefLogic.Data.DataManager.Admin.User;
 using ChefLogic.Data.Model;
 using ChefLogic.HubConfig;
 using ChefLogicDal.Data.DataManager;
@@ -48,8 +49,8 @@ namespace ChefLogic
             #region  AddScopedCode
             services.AddScoped<ILoginManager, LoginManager>();
           
-            services.AddScoped<IBaseModel, BaseModel>();          
-         
+            services.AddScoped<IBaseModel, BaseModel>();
+            services.AddScoped<IUserManager, UserManager>();
             services.AddScoped<IRoleManager, RoleManager>();
             services.AddScoped<IAreaManager, AreaManager>();
             services.AddScoped<IBranchManager, BranchManager>();

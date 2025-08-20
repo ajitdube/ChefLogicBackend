@@ -17,7 +17,7 @@ namespace ChefLogic.Controllers
     [Route("api/[controller]")]
     [ApiController]
     //[JWTAuthorizationFilter]
-    [Authorize(AppConst.Employee, AppConst.Super_Admin, AppConst.Vendor, AppConst.Vendor_Manager,AppConst.HR, AppConst.Manager)]
+ //   [Authorize(AppConst.Employee, AppConst.Super_Admin, AppConst.Vendor, AppConst.Vendor_Manager,AppConst.HR, AppConst.Manager)]
     public class UserController : BaseController
     {
         private readonly IUserManager userManager;

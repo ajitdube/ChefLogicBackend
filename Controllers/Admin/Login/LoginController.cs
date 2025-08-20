@@ -52,7 +52,7 @@ namespace ChefLogic.Controllers.Admin.AdminProfile
 
         [HttpPost]
         [AllowAnonymous]
-        public async Task<IActionResult> Login([FromBody] User model)
+        public async Task<IActionResult> Login([FromBody] UserLogin model)
         {
             IBaseModel baseModel = LoginManager.Login(model).Result;
             if (baseModel.IsSuccess)
@@ -67,7 +67,7 @@ namespace ChefLogic.Controllers.Admin.AdminProfile
                 }
                // var userrole = await UserRoleManager.Get(UserLogin.Id);
 
-                string roleName = string.Empty;
+                string roleName = "Admin";
                 //if (userrole != null)
                 //{
                 //    roleName = await UserRoleManager.GetRoleBasedOnUserId(userrole.RoleId);
@@ -79,24 +79,24 @@ namespace ChefLogic.Controllers.Admin.AdminProfile
                 var jwtToken = jwtHandler.ReadJwtToken(tokenString);
                 var expirationTime = jwtToken.ValidTo;
                 string refreshToken = AddRefreshToken(UserLogin);
-                List<User> companyRecord = await LoginManager.GetCompanyRecords(model.Email);
+             //   List<User> companyRecord = await LoginManager.GetCompanyRecords(model.Email);
                 //Code Done By Kishan Tyagi 
                 // Mapping of the User To UserLogInViewModel Data
-                //UserLogInViewModel userLogInViewModel = new UserLogInViewModel();
-                //userLogInViewModel.Id = UserLogin.Id;
-                //userLogInViewModel.Email = UserLogin.Email;
-                //userLogInViewModel.CompanyName = UserLogin.CompanyName;
-                //userLogInViewModel.FirstName = UserLogin.FirstName;
+                UserLogInViewModel userLogInViewModel = new UserLogInViewModel();
+                userLogInViewModel.Id = UserLogin.Id;
+                userLogInViewModel.Email = UserLogin.Email;
+               // userLogInViewModel.CompanyName = UserLogin.CompanyName;
+                userLogInViewModel.FirstName = UserLogin.Name;
                 //userLogInViewModel.LastName = UserLogin.LastName;
-                //userLogInViewModel.RoleName = roleName;
+                userLogInViewModel.RoleName = roleName;
                 //userLogInViewModel.UserType = (UserType?)UserLogin.UserType;
-                //userLogInViewModel.Status = UserLogin.Status;
+               // userLogInViewModel.Status = UserLogin.Status;
                 _loginResponseModel._tokenData = tokenString;
                 _loginResponseModel._RefreshToken = refreshToken;
                 // Include the expiration time in your response
                 //_loginResponseModel.TokenExpirationTime = expirationTimeIst.ToString("HH:mm:ss");
-                _loginResponseModel.TokenExpirationTime = DateTime.Now.AddSeconds(1170);
-          //      _loginResponseModel._user = userLogInViewModel;
+                _loginResponseModel.TokenExpirationTime = expirationTime;
+           _loginResponseModel._user = userLogInViewModel;
              //   _loginResponseModel._userRole = userrole;
               //  _loginResponseModel._companyData = companyRecord;
 

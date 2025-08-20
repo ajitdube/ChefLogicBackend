@@ -29,6 +29,12 @@ namespace ChefLogic.Controllers
 
             return Ok(baseModel);
         }
+        [HttpPut("edit")]
+        public async Task<IActionResult> EditMenu([FromBody] EditMenuRequest request)
+        {
+            await _manager.UpdateMenuAsync(request);
+            return Ok(new { message = "Menu updated successfully." });
+        }
     }
 
 }
