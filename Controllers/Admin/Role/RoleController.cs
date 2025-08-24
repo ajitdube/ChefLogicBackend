@@ -4,7 +4,7 @@ using System.Threading.Tasks;
 using ChefLogic.Data.DataManager;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration;
-using ChefLogic.Data.Model;
+using ChefLogicEntity.Model;
 using ChefLogicModelData.Enum;
 
 
@@ -44,7 +44,7 @@ namespace ChefLogic.Controllers
         }
 
         [HttpGet("{id}")]
-        public async Task<IActionResult> getById(long id)
+        public async Task<IActionResult> getById(Guid id)
         {
             Role record = await _dataRepository.GetById(id);
             baseModel.Data = record;

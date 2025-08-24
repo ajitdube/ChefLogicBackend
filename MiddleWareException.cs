@@ -8,7 +8,7 @@ using Newtonsoft.Json.Serialization;
 using ChefLogic.Data.DataManager;
 using ChefLogic.Data.Enum;
  
-//using ChefLogic.Data.Models.CustomLog;
+//using ChefLogicEntity.Models.CustomLog;
 using ChefLogicModelData.Enum;
 using System;
 using System.Collections.Generic;
@@ -85,22 +85,45 @@ namespace ChefLogic
             var path = requestData.Path;
             var queryString = requestData.QueryString;
 
-            //var controllerActionDescriptor = context
-            //            .GetEndpoint()
-            //            .Metadata
-            //            .GetMetadata<ControllerActionDescriptor>();
-            //httpLogResponseModel.ControllerName = controllerActionDescriptor.ControllerName;
-            //httpLogResponseModel.ActionNameName = controllerActionDescriptor.ActionName;
+
 
             Guid? loggedId = null;
-            if (context.Request.Headers.TryGetValue("Authorization", out StringValues returnTokenValue))
+            if (path.HasValue && path.Value.Contains("Login/authorization"))
             {
-                string TokenValue = returnTokenValue[0].Split(' ')[1];
-                loggedId = !string.IsNullOrEmpty(TokenValue)
-                    ? new Guid((ValidateToken(TokenValue)?.FindFirst("_userid")?.Value))
-                    : throw new CoreException("you are not authorized to access");
-
+                loggedId = Guid.Empty;
             }
+            try
+            {
+                if(!loggedId.HasValue && context.Request.Headers.TryGetValue("Authorization", out StringValues returnTokenValue))
+                {
+                    string tokenValue = returnTokenValue[0].Split(' ')[1];
+
+                    var userIdClaim = ValidateToken(tokenValue)?.FindFirst("_userid")?.Value;
+
+                    loggedId = !string.IsNullOrEmpty(userIdClaim)
+       ? Guid.Parse(userIdClaim)
+       : throw new CoreException("You are not authorized to access");
+                }
+            }
+            catch(Exception ex) {
+
+                IBaseModel baseModel = new BaseModel();
+                context.Response.ContentType = "application/json; charset=utf-8";
+                baseModel.IsSuccess = false;
+                baseModel.Data = DBNull.Value;
+                // auditLog.Exception = ex.ToString();
+                // await auditLogManager.UpdateAsyn(auditLog, auditLog.Id);
+                baseModel.Message = ex.ToString();
+                baseModel.StatusCode = enumStatusCodes.OopsSomethingUnexceptedHappensRequestYouToWait._GetDisplayShortValue();
+                var jsonSerializerSettings = new JsonSerializerSettings
+                {
+                    ContractResolver = new CamelCasePropertyNamesContractResolver()
+                };
+                await context.Response.WriteAsync(JsonConvert.SerializeObject(baseModel, jsonSerializerSettings));
+                return;
+            }
+
+       
 
 
             // Get user's IP address

@@ -76,7 +76,7 @@ namespace ChefLogic
                     {
                         string TokenValue = returnTokenValue[0].Split(' ')[1];
                         loggedId = !string.IsNullOrEmpty(TokenValue)
-                            ? new Guid((ValidateToken(TokenValue)?.FindFirst("PartnerId")?.Value))
+                            ? Guid.Parse((ValidateToken(TokenValue)?.FindFirst("PartnerId")?.Value))
                             : throw new CoreException("you are not authorized to access");
 
                     }

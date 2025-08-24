@@ -2,7 +2,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
-using ChefLogic.Data.Model;
+using ChefLogicEntity.Model;
 using Microsoft.AspNetCore.SignalR;
  
 

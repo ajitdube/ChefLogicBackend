@@ -8,7 +8,7 @@ using System.IO;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Configuration;
 using ChefLogic.Data.DataManager.Admin.User;
-using ChefLogic.Data.Model;
+using ChefLogicEntity.Model;
 using ChefLogicModelData.Enum;
 
 
@@ -41,7 +41,7 @@ namespace ChefLogic.Controllers
 
 
         [HttpGet("{id}")]
-        public async Task<IActionResult> getById(long id)
+        public async Task<IActionResult> getById(Guid id)
         {
             baseModel.Data = await userManager.GetById(id);
             return Ok(baseModel);
@@ -108,7 +108,7 @@ namespace ChefLogic.Controllers
 
 
         [HttpGet("GetUserInfoById/{id}")]
-        public async Task<IActionResult> getProfileById(long id)
+        public async Task<IActionResult> getProfileById(Guid id)
         {
             baseModel.Data = await userManager.GetUserInfoById(id);
             return Ok(baseModel);

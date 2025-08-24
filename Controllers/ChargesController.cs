@@ -2,6 +2,7 @@
 using ChefLogicModelData.ViewModel.Charge;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using System;
 using System.Threading.Tasks;
 
 namespace ChefLogic.Controllers
@@ -18,7 +19,7 @@ namespace ChefLogic.Controllers
         }
 
         [HttpGet("{id}")]
-        public async Task<IActionResult> GetCharge(long id)
+        public async Task<IActionResult> GetCharge(Guid id)
         {
             var result = await _chargeManager.GetChargeByIdAsync(id);
             if (result == null)

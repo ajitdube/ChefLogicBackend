@@ -1,11 +1,15 @@
-﻿using Microsoft.AspNetCore.Http;
+﻿using ChefLogic.Data.DataManager;
+using ChefLogic.Data.Enum;
+using ChefLogic.ViewModel;
+using ChefLogicModelData.Enum;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.Extensions.Configuration;
 using Newtonsoft.Json;
-using ChefLogic.Data.DataManager;
-using ChefLogic.ViewModel;
  
 using System;
+using System.Configuration;
 
 namespace ChefLogic.Controllers.Admin.Login
 {
@@ -23,11 +27,25 @@ namespace ChefLogic.Controllers.Admin.Login
         //    _baseModel.Data = DBNull.Value;
         //    return Ok(_baseModel);
         //}
+        private readonly IConfiguration configuration;
+
+        private readonly IBaseModel baseModel;
+
+        public UnAuthorizedController(IConfiguration configuration,IBaseModel baseModel)
+        {
+           
+            this.configuration = configuration;
+            this.baseModel = baseModel;
+        }
         [HttpGet("TokenExpiredOrInValid")]
         public IActionResult TokenExpiredOrInValid()
         {
-            var response = CustomResponse.JsonResult(true, null, "TokenExpiredOrInValid");
-            return Ok(response);
+            baseModel.IsSuccess = false;
+            baseModel.Data = DBNull.Value;
+            baseModel.Message = enumStatusCodes.SessionTokenExpire.ToString();
+            baseModel.StatusCode = null;
+         
+            return Ok(baseModel);
         }
         //[HttpGet("TimeExpired")]
         //public IActionResult TimeExpired()
@@ -54,8 +72,13 @@ namespace ChefLogic.Controllers.Admin.Login
         [HttpGet("UnAuthorizeReturn")]
         public IActionResult UnAuthorizeReturn()
         {
-            var response = CustomResponse.JsonResult(true, null, "Unauthorized: 401");
-            return Ok(response);
+            baseModel.IsSuccess = false;
+            baseModel.Data = DBNull.Value;
+            baseModel.Message = "You are not authorized to access this resource.";
+            baseModel.StatusCode = null;
+
+            return Ok(baseModel);
+            
         }
 
         //[HttpGet("RoleNotMatch")]

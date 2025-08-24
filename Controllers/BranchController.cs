@@ -1,4 +1,4 @@
-﻿using ChefLogic.Data.Model;
+﻿using ChefLogicEntity.Model;
 using ChefLogicDal.Data.DataManager;
 using ChefLogicModelData.Enum;
 using ChefLogicModelData.ViewModel.Branch;
@@ -22,7 +22,7 @@ namespace ChefLogic.Controllers
         }
 
         [HttpPost]
-        public async Task<IActionResult> AddBranch([FromQuery] long restaurantId, [FromBody] BranchRequest request)
+        public async Task<IActionResult> AddBranch([FromQuery] Guid restaurantId, [FromBody] BranchRequest request)
         {
             if (!ModelState.IsValid) return BadRequest(ModelState);
 
@@ -35,8 +35,8 @@ namespace ChefLogic.Controllers
         [HttpPut]
         public async Task<IActionResult> UpdateBranch([FromBody] BranchRequest request)
         {
-            // In real app, RestaurantId should come from logged-in user's claims/session
-            long restaurantId = GetRestaurantIdFromUser();
+			// In real app, RestaurantId should come from logged-in user's claims/session
+			Guid restaurantId = GetRestaurantIdFromUser();
 
             IBaseModel baseModel = await _branchService.UpdateBranchAsync(request, restaurantId);
              
@@ -44,15 +44,15 @@ namespace ChefLogic.Controllers
             return Ok(baseModel);
         }
 
-        private long GetRestaurantIdFromUser()
+        private Guid GetRestaurantIdFromUser()
         {
             // Example: read from JWT claims
-            return long.Parse(User.FindFirst("RestaurantId")?.Value ?? "0");
+            return Guid.Parse(User.FindFirst("RestaurantId")?.Value ?? "0");
         }
 
 
         [HttpDelete("{id}")]
-        public async Task<IActionResult> DeleteBranch(int id)
+        public async Task<IActionResult> DeleteBranch(Guid id)
         {
             var success = await _branchService.DeleteBranchAsync(id);
             if (!success) return NotFound();

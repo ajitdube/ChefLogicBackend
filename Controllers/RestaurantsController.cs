@@ -3,6 +3,7 @@ using ChefLogicModelData.Enum;
 using ChefLogicModelData.ViewModel.Restaurant;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using System;
 using System.Threading.Tasks;
 
 namespace ChefLogic.Controllers
@@ -33,7 +34,7 @@ namespace ChefLogic.Controllers
             return Ok(baseModel);
         }
         [HttpPut("{id}")]
-        public async Task<IActionResult> UpdateRestaurant(int id, [FromBody] RestaurantDto request)
+        public async Task<IActionResult> UpdateRestaurant(Guid id, [FromBody] RestaurantDto request)
         {
             request.RestaurantId = id;
             var result = await _restaurantManager.UpdateRestaurantAsync(request);

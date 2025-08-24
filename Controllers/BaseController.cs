@@ -83,7 +83,7 @@ public class BaseController : ControllerBase
     }
 
    
-    public long _userid
+    public Guid _userid
     {
         get
         {
@@ -92,10 +92,35 @@ public class BaseController : ControllerBase
             {
                 string TokenValue = returnTokenValue[0].Split(' ')[1];
                 return Request.Headers != null && !string.IsNullOrEmpty(TokenValue)
-                    ? long.Parse(ValidateToken(TokenValue)?.FindFirst("_userid")?.Value)
-                    : 0;
+                    ? Guid.Parse(ValidateToken(TokenValue)?.FindFirst("_userid")?.Value)
+                    : Guid.Empty; 
             }
-            return 0;
+            return Guid.Empty; 
+        }
+    }
+    public Guid _branchid
+    {
+        get
+        {
+            StringValues returnTokenValue = GetTokenFromHeader();
+            if (!string.IsNullOrWhiteSpace(returnTokenValue))
+            {
+                string TokenValue = returnTokenValue[0].Split(' ')[1];
+
+                if (Request.Headers != null && !string.IsNullOrEmpty(TokenValue))
+                {
+                    var principal = ValidateToken(TokenValue);
+
+                    var branchIdClaim = principal?.FindFirst("_branchid")?.Value;
+
+                    if (Guid.TryParse(branchIdClaim, out var branchId))
+                        return branchId;
+
+                   
+                }
+            }
+
+            return Guid.Empty;  // default if claim not found or invalid
         }
     }
 
@@ -122,9 +147,11 @@ public class BaseController : ControllerBase
             _util = util;
         _config = configuration;
         IsDevelopment = _config._Isnotnull() && _config.GetValue<bool>("Commonkeys:IsDevelopment");
-        TokenExpiredTime = _config._Isnotnull() ? _config.GetValue<int>("Commonkeys:TokenExpiredTime") : AppConst.ONE;
-        var remaining = TimeSpan.FromHours(24) - DateTime.Now.TimeOfDay;
+         TokenExpiredTime = _config._Isnotnull() ? _config.GetValue<int>("Commonkeys:TokenExpiredTime") : AppConst.ONE;
+
+    var remaining = TimeSpan.FromHours(24) - DateTime.Now.TimeOfDay;
         TokenExpiredTime = Convert.ToInt32(remaining.TotalMinutes);
+      //  TokenExpiredTime = Convert.ToInt32((TimeSpan.FromHours(24) - DateTime.UtcNow.TimeOfDay).TotalMinutes);
         _DefaultencryptionKey = _config._Isnotnull() ? _config.GetValue<string>("Commonkeys:DefaultencryptionKey") : string.Empty;
     }
     private StringValues GetTokenFromHeader()
@@ -139,45 +166,115 @@ public class BaseController : ControllerBase
         return _accessor.ActionContext.HttpContext.Connection.RemoteIpAddress.ToString();
     }
     //[HttpGet("ValidateToken")]
+    //protected ClaimsPrincipal ValidateToken(string jwtToken)
+    //{
+    //    try
+    //    {
+    //        if (!string.IsNullOrEmpty(jwtToken))
+    //        {
+    //           // var securityKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_config["Jwt:Key"]));
+    //           // var credentials = new SigningCredentials(securityKey, SecurityAlgorithms.HmacSha256);
+
+    //            IdentityModelEventSource.ShowPII = true;
+    //            TokenValidationParameters validationParameters = new TokenValidationParameters
+    //            {
+    //                ValidateLifetime = true,
+    //                ValidAudience = _config["Jwt:Issuer"],
+    //                //TODOStartup.Custom_ConfigInfo[Services.ValidAudience],
+    //                ValidIssuer = _config["Jwt:Issuer"],//Startup.Custom_ConfigInfo[Services.ValidIssuer],
+    //                IssuerSigningKey = new Microsoft.IdentityModel.Tokens.SymmetricSecurityKey(Encoding.UTF8.GetBytes(_config["Jwt:Key"])),
+    //                ClockSkew = TimeSpan.Zero,
+    //                RequireExpirationTime = true,
+    //                RequireSignedTokens = true,
+    //            };
+    //            ClaimsPrincipal principal = new JwtSecurityTokenHandler().ValidateToken(jwtToken, validationParameters, out SecurityToken validatedToken);
+
+    //            return principal;
+    //        }
+    //        else
+    //        {
+    //            return new ClaimsPrincipal();
+    //        }
+    //    }
+    //    catch (Exception)
+    //    {
+    //        return new ClaimsPrincipal();
+    //    }
+    //    finally
+    //    {
+    //    }
+    //}
     protected ClaimsPrincipal ValidateToken(string jwtToken)
     {
         try
         {
-            if (!string.IsNullOrEmpty(jwtToken))
-            {
-               // var securityKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_config["Jwt:Key"]));
-               // var credentials = new SigningCredentials(securityKey, SecurityAlgorithms.HmacSha256);
-
-                IdentityModelEventSource.ShowPII = true;
-                TokenValidationParameters validationParameters = new TokenValidationParameters
-                {
-                    ValidateLifetime = true,
-                    ValidAudience = _config["Jwt:Issuer"],
-                    //TODOStartup.Custom_ConfigInfo[Services.ValidAudience],
-                    ValidIssuer = _config["Jwt:Issuer"],//Startup.Custom_ConfigInfo[Services.ValidIssuer],
-                    IssuerSigningKey = new Microsoft.IdentityModel.Tokens.SymmetricSecurityKey(Encoding.UTF8.GetBytes(_config["Jwt:Key"])),
-                    ClockSkew = TimeSpan.Zero,
-                    RequireExpirationTime = true,
-                    RequireSignedTokens = true,
-                };
-                ClaimsPrincipal principal = new JwtSecurityTokenHandler().ValidateToken(jwtToken, validationParameters, out SecurityToken validatedToken);
-
-                return principal;
-            }
-            else
-            {
+            if (string.IsNullOrEmpty(jwtToken) || _config == null)
                 return new ClaimsPrincipal();
-            }
+
+            var key = _config["Jwt:Key"];
+            var issuer = _config["Jwt:Issuer"];
+
+            if (string.IsNullOrEmpty(key) || string.IsNullOrEmpty(issuer))
+                throw new InvalidOperationException("JWT configuration is missing (Key/Issuer).");
+
+            var validationParameters = new TokenValidationParameters
+            {
+                ValidateLifetime = true,
+                ValidAudience = issuer,
+                ValidIssuer = issuer,
+                IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(key)),
+                ClockSkew = TimeSpan.Zero,
+                RequireExpirationTime = true,
+                RequireSignedTokens = true,
+            };
+
+            var handler = new JwtSecurityTokenHandler();
+            return handler.ValidateToken(jwtToken, validationParameters, out SecurityToken validatedToken);
         }
-        catch (Exception)
+        catch (Exception ex)
         {
+            // Optional: log ex.ToString() to see the root cause
             return new ClaimsPrincipal();
         }
-        finally
-        {
-        }
     }
+    //protected ClaimsPrincipal ValidateToken(string jwtToken)
+    //{
+    //    try
+    //    {
+    //        if (!string.IsNullOrEmpty(jwtToken))
+    //        {
+    //            // var securityKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_config["Jwt:Key"]));
+    //            // var credentials = new SigningCredentials(securityKey, SecurityAlgorithms.HmacSha256);
 
+    //            IdentityModelEventSource.ShowPII = true;
+    //            TokenValidationParameters validationParameters = new TokenValidationParameters
+    //            {
+    //                ValidateLifetime = true,
+    //                ValidAudience = _config["Jwt:Issuer"],
+    //                //TODOStartup.Custom_ConfigInfo[Services.ValidAudience],
+    //                ValidIssuer = _config["Jwt:Issuer"],//Startup.Custom_ConfigInfo[Services.ValidIssuer],
+    //                IssuerSigningKey = new Microsoft.IdentityModel.Tokens.SymmetricSecurityKey(Encoding.UTF8.GetBytes(_config["Jwt:Key"])),
+    //                ClockSkew = TimeSpan.Zero,
+    //                RequireExpirationTime = true,
+    //                RequireSignedTokens = true,
+    //            };
+    //            ClaimsPrincipal principal = new JwtSecurityTokenHandler().ValidateToken(jwtToken, validationParameters, out SecurityToken validatedToken);
+
+    //            return principal;
+    //        }
+    //        else
+    //        {
+    //            return new ClaimsPrincipal();
+    //        }
+    //    }
+    //    catch (Exception)
+    //    {
+    //        return new ClaimsPrincipal();
+    //    }
+    //    finally
+    //    {
+    //    }
+    //}
     #region Assign Data 
     public string Name
     {

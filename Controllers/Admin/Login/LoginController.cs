@@ -1,6 +1,6 @@
 ﻿using ChefLogic.Data.DataManager.Admin.Login;
 using ChefLogic.Data.Enum;
-using ChefLogic.Data.Model;
+using ChefLogicEntity.Model;
 using ChefLogic.ViewModel;
 using ChefLogicModelData.Enum;
 using ChefLogicModelData.ViewModel;
@@ -9,10 +9,12 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration;
 using Microsoft.IdentityModel.Tokens;
 using Newtonsoft.Json;
+using NuGet.Common;
 using System;
 using System.Collections.Generic;
 using System.Dynamic;
 using System.IdentityModel.Tokens.Jwt;
+using System.Linq;
 using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text;
@@ -77,11 +79,10 @@ namespace ChefLogic.Controllers.Admin.AdminProfile
                 // Extract the expiration time from the token
                 var jwtHandler = new JwtSecurityTokenHandler();
                 var jwtToken = jwtHandler.ReadJwtToken(tokenString);
+                //  var expirationTime = DecodeTokenExpiry(tokenString);
                 var expirationTime = jwtToken.ValidTo;
                 string refreshToken = AddRefreshToken(UserLogin);
-             //   List<User> companyRecord = await LoginManager.GetCompanyRecords(model.Email);
-                //Code Done By Kishan Tyagi 
-                // Mapping of the User To UserLogInViewModel Data
+            
                 UserLogInViewModel userLogInViewModel = new UserLogInViewModel();
                 userLogInViewModel.Id = UserLogin.Id;
                 userLogInViewModel.Email = UserLogin.Email;
@@ -96,7 +97,7 @@ namespace ChefLogic.Controllers.Admin.AdminProfile
                 // Include the expiration time in your response
                 //_loginResponseModel.TokenExpirationTime = expirationTimeIst.ToString("HH:mm:ss");
                 _loginResponseModel.TokenExpirationTime = expirationTime;
-           _loginResponseModel._user = userLogInViewModel;
+                _loginResponseModel._user = userLogInViewModel;
              //   _loginResponseModel._userRole = userrole;
               //  _loginResponseModel._companyData = companyRecord;
 
@@ -143,7 +144,21 @@ namespace ChefLogic.Controllers.Admin.AdminProfile
 
         //    return new JwtSecurityTokenHandler().WriteToken(token);
         //}
+        [NonAction]
+        public (DateTime UtcExpiry, DateTime LocalExpiry) DecodeTokenExpiry(string token)
+        {
+            var handler = new JwtSecurityTokenHandler();
+            var jwtToken = handler.ReadJwtToken(token);
 
+            // JWT exp claim is Unix timestamp in UTC
+            var expUnix = long.Parse(jwtToken.Claims.First(c => c.Type == "exp").Value);
+
+            // Convert to DateTime
+            var utcExpiry = DateTimeOffset.FromUnixTimeSeconds(expUnix).UtcDateTime;
+            var localExpiry = utcExpiry.ToLocalTime(); // Converts to server's local time zone
+
+            return (utcExpiry, localExpiry);
+        }
         private string GenerateJSONWebToken(User userInfo, string role)
         {
             var securityKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(Configuration["Jwt:Key"]));
@@ -154,16 +169,17 @@ namespace ChefLogic.Controllers.Admin.AdminProfile
             {
 
                 // Set the expiration time to 1 hour from the current time
-                var expirationTime = DateTime.UtcNow.AddMinutes(20);
+                var expirationTime = DateTime.UtcNow.AddHours(24);
 
 
                 var claims = new[] {
                                 new Claim("UserEmail", userInfo.Email),
                                 new Claim(JwtRegisteredClaimNames.Jti, userInfo.Id.ToString()),
                                 new Claim("Role", role),                              
-                                new Claim("_userid", userInfo.Id.ToString()),
-                                new Claim("EncryptdecryptKey",AppConst.EncryptdecryptKey),
-                                new Claim("RequestType",RequestType(KeysData))
+                                new Claim("_userid", userInfo.Id.ToString()),                             
+                                  new Claim("_branchid", userInfo.BranchId.ToString()),
+                                new Claim("EncryptdecryptKey",AppConst.EncryptdecryptKey)
+                               
                                  };
 
                 var token = new JwtSecurityToken(
@@ -179,15 +195,12 @@ namespace ChefLogic.Controllers.Admin.AdminProfile
             }
             return string.Empty;
         }
-        private string RequestType(ChecksSecretSaltKey checksSecretSaltKey)
-        {
-            return AppConst.WebKey == checksSecretSaltKey.Key ? "Web" : AppConst.MobileKey == checksSecretSaltKey.Key ? "Mobil" : "API";
-        }
+       
 
         private string AddRefreshToken(User UserLogin)
         {
             string rToken = GenerateRefreshToken();
-            var RefreshToken = new RefreshToken { UserId = UserLogin.Id, Rtoken = rToken, ExpirationDate = DateTime.UtcNow.AddMinutes(20), CreatedAt = DateTime.UtcNow, IsActive = true };
+            var RefreshToken = new RefreshToken { UserId = UserLogin.Id, Rtoken = rToken, ExpirationDate = DateTime.UtcNow.AddHours(24), CreatedAt = DateTime.UtcNow, IsActive = true };
             LoginManager.UpdateRefreshToken(RefreshToken);
             LoginManager.AddRefreshTokenAsync(RefreshToken);
             return rToken;
@@ -205,70 +218,59 @@ namespace ChefLogic.Controllers.Admin.AdminProfile
         [HttpPost("refreshtoken")]
         public async Task<IActionResult> RefreshToken([FromBody] AccessTokenModel model)
         {
-            string _authKey = HttpContext.Request.Headers["Custom-Key"].ToString();
-
-            if (_authKey == HttpContext.Request.Headers["Custom-Key"].ToString())
+            var jwtHandler = new JwtSecurityTokenHandler();
+            if (!jwtHandler.CanReadToken(model.token))
             {
-                var jwtHandler = new JwtSecurityTokenHandler();
-                if (!jwtHandler.CanReadToken(model.token))
-                {
-                    return BadRequest("Invalid token format");
-                }
+                return BadRequest("Invalid token format");
+            }
 
-                var token = jwtHandler.ReadJwtToken(model.token);
-                var claims = token.Claims;
-                var jti = "";
-                var jwtEmail = "";
+            var token = jwtHandler.ReadJwtToken(model.token);
+            var claims = token.Claims;
+            var jti = "";
+            var jwtEmail = "";
 
-                foreach (Claim c in claims)
-                {
-                    if (c.Type == "jti")
-                        jti = c.Value;
+            foreach (Claim c in claims)
+            {
+                if (c.Type == "jti")
+                    jti = c.Value;
 
-                    if (c.Type == "UserEmail")
-                        jwtEmail = c.Value;
-                }
+                if (c.Type == "UserEmail")
+                    jwtEmail = c.Value;
+            }
 
-                // ✅ Await async method
-                if (!await LoginManager.CheckRefreshToken(1, model.RefreshToken))
-                {
-                    return BadRequest("Invalid client request");
-                }
+            // ✅ Await async method
+            if (!await LoginManager.CheckRefreshToken(new Guid(), model.RefreshToken))
+            {
+                return BadRequest("Invalid client request");
+            }
 
-                // ✅ Await async method
-                var userResult = await LoginManager.FindbyEmplID(jwtEmail);
-                var usr = (User)userResult.Data;
+            // ✅ Await async method
+            var userResult = await LoginManager.FindbyEmplID(jwtEmail);
+            var usr = (User)userResult.Data;
 
-                string RToken = AddRefreshToken(usr);
-                string roleName = string.Empty;
+            string RToken = AddRefreshToken(usr);
+            string roleName = string.Empty;
 
-                var tokenString = GenerateJSONWebToken(usr, roleName);
+            var tokenString = GenerateJSONWebToken(usr, roleName);
 
-                if (usr != null && usr.Id == long.Parse(jti))
-                {
-                    resmes.Status = true;
-                    resmes.Data = new { data = tokenString, rToken = RToken };
-                    resmes.Message = "Token:Refresh";
-                }
-                else
-                {
-                    resmes.Status = false;
-                    resmes.Message = usr == null ? "Please set proper details for refresh Token" : "Token Are Not Valid";
-                }
+            if (usr != null && usr.Id == Guid.Parse(jti))
+            {
+                resmes.Status = true;
+                resmes.Data = new { data = tokenString, rToken = RToken };
+                resmes.Message = "Token:Refresh";
             }
             else
             {
                 resmes.Status = false;
-                resmes.Message = "AccessDenied:Message";
+                resmes.Message = usr == null ? "Please set proper details for refresh Token" : "Token Are Not Valid";
             }
-
             return Ok(resmes);
         }
 
 
 
         [HttpPost("Logout/{Id}")]
-        public async Task<IActionResult> Logout(long Id)
+        public async Task<IActionResult> Logout(Guid Id)
         {
             await LoginManager.DisableTokenAsync(Id);
             IBaseModel baseModel = new BaseModel();

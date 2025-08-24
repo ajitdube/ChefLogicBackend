@@ -2,6 +2,7 @@
 using ChefLogicModelData.ViewModel.Customer;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using System;
 using System.Threading.Tasks;
 
 namespace ChefLogic.Controllers
@@ -30,7 +31,7 @@ namespace ChefLogic.Controllers
         }
 
         [HttpPut("{id}")]
-        public async Task<IActionResult> EditCustomer(long id, [FromBody] CustomerEditRequest request)
+        public async Task<IActionResult> EditCustomer(Guid id, [FromBody] CustomerEditRequest request)
         {
             var result = await _manager.UpdateCustomerAsync(id, request);
 

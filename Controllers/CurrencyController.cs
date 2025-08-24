@@ -1,8 +1,11 @@
 ﻿using ChefLogicDal.Data.DataManager;
+using ChefLogicModelData.Enum;
 using ChefLogicModelData.ViewModel.Currency;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Configuration;
 using System;
+using System.Configuration;
 using System.Threading.Tasks;
 
 namespace ChefLogic.Controllers
@@ -13,10 +16,13 @@ namespace ChefLogic.Controllers
     public class CurrencyController : BaseController
     {
         private readonly ICurrencyManager _currencyService;
-
-        public CurrencyController(ICurrencyManager currencyService)
+        private readonly IBaseModel baseModel;
+        private readonly IConfiguration configuration;
+        public CurrencyController(ICurrencyManager currencyService, IBaseModel baseModel, IConfiguration configuration) : base(configuration)
         {
             _currencyService = currencyService;
+            this.baseModel = baseModel;
+            this.configuration = configuration;
         }
 
         /// <summary>
@@ -47,7 +53,7 @@ namespace ChefLogic.Controllers
         }
 
         [HttpGet("{id}")]
-        public async Task<IActionResult> GetCurrency(long id)
+        public async Task<IActionResult> GetCurrency(Guid id)
         {
             var dto = await _currencyService.GetCurrencyByIdAsync(id);
             if (dto == null) return NotFound();

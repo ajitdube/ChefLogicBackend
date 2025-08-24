@@ -1,24 +1,25 @@
 ﻿using ChefLogic.Data;
+using ChefLogicEntity.Model;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.Mvc.Filters;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
  
 using Microsoft.AspNetCore.Mvc.Authorization;
+using Microsoft.AspNetCore.Mvc.Filters;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Primitives;
  
 using Microsoft.IdentityModel.Logging;
 using Microsoft.IdentityModel.Tokens;
+using Microsoft.TeamFoundation.Common;
+using System;
+using System.Collections.Generic;
+using System.Configuration;
 using System.IdentityModel.Tokens.Jwt;
+using System.Linq;
 using System.Security.Claims;
 using System.Text;
-using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.Primitives;
-using System.Configuration;
-using ChefLogic.Data.Model;
+using System.Threading.Tasks;
 
 
 namespace ChefLogic
@@ -92,16 +93,16 @@ namespace ChefLogic
         public string RoleType(string token)
         {
 
-            return ValidateTokenReturne(token).FindFirst("ROLE")?.Value;
+            return ValidateTokenReturne(token).FindFirst("Role")?.Value;
 
         }
 
-        public string UserType(string token)
-        {
+        //public string UserType(string token)
+        //{
 
-            return ValidateTokenReturne(token).FindFirst("USERTYPE")?.Value;
+        //    return ValidateTokenReturne(token).FindFirst("USERTYPE")?.Value;
 
-        }
+        //}
         private static void IsTokenValidate(AuthorizationFilterContext context, out string Token)
         {
             context.HttpContext.Request.Headers.TryGetValue("Authorization", out StringValues returnTokenValue);
@@ -122,32 +123,28 @@ namespace ChefLogic
 
             ChefLogicContext context1 = new ChefLogicContext();
 
-            if (!string.IsNullOrEmpty(UserType(TokenData)))
+            if (!string.IsNullOrEmpty(RoleType(TokenData)))
             {
                 
                 var userEmail = context.HttpContext.User.Claims.First(c => c.Type == "UserEmail");
-                var userType = context.HttpContext.User.Claims.First(c => c.Type == "UserType");
+                //var userType = context.HttpContext.User.Claims.First(c => c.Type == "UserType");
                 var useruserEmail = userEmail.Value.ToString();
                 var userGuid = context.HttpContext.User.Claims.First(c => c.Type == "jti");
                 var userGuids = userGuid.Value.ToString();
-                context.HttpContext.Session.SetString("UserId", userGuids);
+                 
+             //   var restaurantId = context.HttpContext.User.Claims.First(c => c.Type == "restaurantid")?.Value; 
+                var branchId = context.HttpContext.User.Claims.First(c => c.Type == "_branchid")?.Value;
+               
+                if (!string.IsNullOrEmpty(userGuids))
+                    context.HttpContext.Session.SetString("UserId", userGuids);
 
+                //if (!string.IsNullOrEmpty(restaurantId))
+                //    context.HttpContext.Session.SetString("RestaurantId", restaurantId);
+
+                if (!string.IsNullOrEmpty(branchId))
+                    context.HttpContext.Session.SetString("BranchId", branchId);
                 bool flagClaim = false;
-                if(userType.Value != "GlobalAdmin")
-                {
-                    foreach (string item in _claim)
-                    {
-                        if (RoleType(TokenData) == item)
-                        {
-                            flagClaim = true;
-                            break;
-                        }
-                    }
-                    if (!flagClaim)
-                    {
-                        context.Result = new RedirectResult("~/api/UnAuthorized/UnAuthorizeReturn");
-                    }
-                }
+               
             }
             else
             {

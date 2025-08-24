@@ -26,14 +26,14 @@ namespace ChefLogic.Controllers
         }
 
         [HttpGet("menu-item/{menuItemId}")]
-        public async Task<IActionResult> GetByMenuItem(long menuItemId)
+        public async Task<IActionResult> GetByMenuItem(Guid menuItemId)
         {
             var result = await _manager.GetModifiersByMenuItemAsync(menuItemId);
             return Ok(result);
         }
 
         [HttpDelete("{id}")]
-        public async Task<IActionResult> Delete(long id)
+        public async Task<IActionResult> Delete(Guid id)
         {
             var success = await _manager.DeleteItemModifierAsync(id);
             if (!success) return NotFound();
@@ -54,7 +54,7 @@ namespace ChefLogic.Controllers
         }
 
         [HttpGet("{id}")]
-        public async Task<IActionResult> GetItemModifier(long id)
+        public async Task<IActionResult> GetItemModifier(Guid id)
         {
             var itemModifier = await _manager.GetByIdAsync(id);
             if (itemModifier == null) return NotFound("ItemModifier not found.");

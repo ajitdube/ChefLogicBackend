@@ -1,7 +1,7 @@
 ﻿using ChefLogic.Data.DataManager;
 using ChefLogic.Data.DataManager.Admin.Login;
 using ChefLogic.Data.DataManager.Admin.User;
-using ChefLogic.Data.Model;
+using ChefLogicEntity.Model;
 using ChefLogic.HubConfig;
 using ChefLogicDal.Data.DataManager;
 
@@ -55,11 +55,13 @@ namespace ChefLogic
             services.AddScoped<IAreaManager, AreaManager>();
             services.AddScoped<IBranchManager, BranchManager>();
             services.AddScoped<ITableManager, TableManager>();
+            services.AddScoped<IItemCategoryManager, ItemCategoryManager>();
             services.AddScoped<ICurrencyManager, CurrencyManager>();
             services.AddScoped<IItemModifierManager, ItemModifierManager>();
             services.AddScoped<IRestaurantManager, RestaurantManager>();
             services.AddScoped<IChargeManager, ChargeManager>();
             services.AddScoped<ICustomerManager, CustomerManager>();
+            services.AddScoped<IMenuManager, MenuManager>();
             
             services.AddSingleton<IHttpContextAccessor, HttpContextAccessor>();
             services.AddSingleton<IHttpLogResponseModel, HttpLogResponseModel>();
@@ -125,15 +127,21 @@ namespace ChefLogic
                     options.TokenValidationParameters = new TokenValidationParameters
                     {
                         ValidateIssuerSigningKey = true,
-                        IssuerSigningKey = new SymmetricSecurityKey(Encoding.ASCII.GetBytes(Configuration.GetSection("Jwt:Key").Value)),
+                        IssuerSigningKey = new SymmetricSecurityKey(
+            Encoding.ASCII.GetBytes(Configuration["Jwt:Key"])
+        ),
                         ValidateIssuer = false,
-                        ValidateAudience = false
+                        ValidateAudience = false,
+
+                        // important!
+                        ClockSkew = TimeSpan.FromMinutes(5) // allow small server-client time drift
                     };
+
                 });
 
             services.AddSession(options =>
             {
-                options.IdleTimeout = TimeSpan.FromMinutes(1); // here you can mention the timings
+                options.IdleTimeout = TimeSpan.FromMinutes(30);// here you can mention the timings
             });
 
             services.AddHttpContextAccessor();
