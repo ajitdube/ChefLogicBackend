@@ -1,7 +1,9 @@
 ﻿using ChefLogicDal.Data.DataManager;
+using ChefLogicModelData.Enum;
 using ChefLogicModelData.ViewModel.ItemModifier;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Configuration;
 using System;
 using System.Threading.Tasks;
 
@@ -12,68 +14,66 @@ namespace ChefLogic.Controllers
     public class ItemModifierController : BaseController
     {
         private readonly IItemModifierManager _manager;
-
-        public ItemModifierController(IItemModifierManager manager)
+        private readonly IBaseModel baseModel;
+        private readonly IConfiguration configuration;
+        public ItemModifierController(IItemModifierManager manager, IBaseModel baseModel, IConfiguration configuration) : base(configuration)
         {
             _manager = manager;
+            this.baseModel = baseModel;
+            this.configuration = configuration;
         }
 
         [HttpPost("add")]
         public async Task<IActionResult> Add([FromBody] ItemModifierDto request)
         {
-            var result = await _manager.AddItemModifierAsync(request);
-            return Ok(result);
+            IBaseModel baseModel = await _manager.AddItemModifierAsync(request);
+            return Ok(baseModel);
         }
 
         [HttpGet("menu-item/{menuItemId}")]
         public async Task<IActionResult> GetByMenuItem(Guid menuItemId)
         {
-            var result = await _manager.GetModifiersByMenuItemAsync(menuItemId);
-            return Ok(result);
+            IBaseModel baseModel = await _manager.GetModifiersByMenuItemAsync(menuItemId);
+            return Ok(baseModel);
         }
 
         [HttpDelete("{id}")]
         public async Task<IActionResult> Delete(Guid id)
         {
-            var success = await _manager.DeleteItemModifierAsync(id);
-            if (!success) return NotFound();
-            return Ok(new { message = "Deleted successfully." });
+            IBaseModel baseModel = await _manager.DeleteItemModifierAsync(id);
+            
+            return Ok(baseModel);
         }
         [HttpGet("menu-items")]
         public async Task<IActionResult> GetMenuItems()
         {
-            var items = await _manager.GetMenuItemsAsync();
-            return Ok(items);
+            IBaseModel baseModel = await _manager.GetMenuItemsAsync();
+            return Ok(baseModel);
         }
 
         [HttpGet("modifier-groups")]
         public async Task<IActionResult> GetModifierGroups()
         {
-            var groups = await _manager.GetModifierGroupsAsync();
-            return Ok(groups);
+            IBaseModel baseModel = await _manager.GetModifierGroupsAsync();
+            return Ok(baseModel);
         }
 
         [HttpGet("{id}")]
         public async Task<IActionResult> GetItemModifier(Guid id)
         {
-            var itemModifier = await _manager.GetByIdAsync(id);
-            if (itemModifier == null) return NotFound("ItemModifier not found.");
+            IBaseModel baseModel = await _manager.GetByIdAsync(id);
+           
 
-            return Ok(itemModifier);
+            return Ok(baseModel);
         }
 
         [HttpPut("update")]
         public async Task<IActionResult> Update(ItemModifierDto dto)
         {
-            try
-            {
-                await _manager.UpdateAsync(dto);
-                return Ok(new { message = "Item modifier group updated successfully." });
-            }
-            catch (Exception ex)
-            {
-                return BadRequest(new { error = ex.Message });
-            }
+           
+                IBaseModel baseModel = await _manager.UpdateAsync(dto);
+                return Ok(baseModel);
+           
         }
     }
 }

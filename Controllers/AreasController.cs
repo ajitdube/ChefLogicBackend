@@ -31,7 +31,6 @@ namespace ChefLogic.Controllers
         {
             IBaseModel baseModel= await _areaService.GetAreasAsync(_branchid);
 
-          //  var result = await _areaService.GetAreasAsync(_branchid);
             return Ok(baseModel);
         }
 

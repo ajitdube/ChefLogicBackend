@@ -62,10 +62,13 @@ namespace ChefLogic
             services.AddScoped<IChargeManager, ChargeManager>();
             services.AddScoped<ICustomerManager, CustomerManager>();
             services.AddScoped<IMenuManager, MenuManager>();
+			services.AddScoped<IMenuItemManager, MenuItemManager>();
+			services.AddScoped<ITaxManager, TaxManager>();
+            services.AddScoped<IModifierGroupManager, ModifierGroupManager>();
             
             services.AddSingleton<IHttpContextAccessor, HttpContextAccessor>();
             services.AddSingleton<IHttpLogResponseModel, HttpLogResponseModel>();
-
+   
             #endregion
 
             services.AddCors(o => o.AddPolicy("CorsPolicy", builder =>
